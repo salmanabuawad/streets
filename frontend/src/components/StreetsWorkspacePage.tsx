@@ -249,9 +249,9 @@ export function StreetsWorkspacePage() {
   }, [segments, selectedStreet]);
 
   return (
-    <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
+    <div className="relative" style={{ display: 'flex', flexDirection: 'column', height: 'calc(100vh - 124px)', overflow: 'hidden' }}>
       {/* Page header */}
-      <div className="page-header px-4 py-3 flex items-center gap-3 shrink-0">
+      <div className="page-header px-4 py-3 flex items-center gap-3" style={{ flexShrink: 0 }}>
         <div className="page-header-icon"><MapPinned className="w-4 h-4 text-white" /></div>
         <h2 className="page-header-title">Streets Workspace</h2>
         <span className="page-header-badge page-header-badge-default">{streets.length} streets</span>
@@ -261,10 +261,10 @@ export function StreetsWorkspacePage() {
         <div className="mx-4 mt-2 rounded-lg border border-red-200 bg-red-50 p-3 text-red-700 text-sm">{error}</div>
       )}
 
-      {/* Split layout */}
-      <div className="flex flex-1 min-h-0 p-4 gap-4">
+      {/* Split layout — takes all remaining height */}
+      <div style={{ flex: 1, display: 'flex', minHeight: 0, padding: '1rem', gap: '1rem', overflow: 'hidden' }}>
         {/* Left panel: street list (40%) */}
-        <div className="flex flex-col" style={{ width: '40%' }}>
+        <div style={{ width: '40%', display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden', flexShrink: 0 }}>
           {/* Search + refresh */}
           <div className="action-bar flex items-center gap-2 mb-3">
             <div className="relative flex-1">
@@ -305,11 +305,11 @@ export function StreetsWorkspacePage() {
         </div>
 
         {/* Right panel: map (60%) */}
-        <div className="relative flex-1 min-w-0 rounded-xl overflow-hidden border border-theme-card-border shadow-sm">
+        <div className="rounded-xl border border-theme-card-border shadow-sm" style={{ flex: 1, minWidth: 0, minHeight: 0, position: 'relative', overflow: 'hidden' }}>
           <MapContainer
             center={[31.5, 34.8]}
             zoom={8}
-            style={{ width: '100%', height: '100%' }}
+            style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
             scrollWheelZoom={true}
           >
             <TileLayer
