@@ -1,0 +1,674 @@
+PROJECT: STREETBASE
+GOAL: Turn the current starter into a full production-grade municipal street and public-place management platform.
+
+STACK
+- Frontend: React + TypeScript + Vite + Tailwind + AG Grid + Leaflet
+- Backend: FastAPI + SQLAlchemy + Alembic
+- Database: PostgreSQL + PostGIS
+- Auth: JWT
+- Deployment: Nginx + systemd
+- NO Docker
+- Architecture must be modular, extensible, database-driven, and production-oriented
+
+IMPORTANT RULES
+- Do not hardcode business rules, naming patterns, statuses, or role permissions in code when they can be stored in DB
+- Keep the system modular like plugin/extensions architecture
+- Keep code clean, typed, documented, and production-ready
+- Prefer service layer + repository/data access separation
+- Backend must expose stable REST APIs
+- Frontend must be built as reusable modules, not one-off pages
+- Use PostGIS properly for geometry handling and spatial indexes
+- Preserve and improve the old UI direction shown in the screenshot: map-centered workflow, left data panel, top actions toolbar, issues/validation visibility
+
+CURRENT STATUS
+A starter package already exists with:
+- FastAPI backend skeleton
+- JWT login
+- PostgreSQL/PostGIS-ready schema
+- seed admin user
+- React frontend starter
+- Leaflet map workspace
+- AG Grid listing
+- basic dashboard
+- CSV export endpoint
+- Nginx/systemd examples
+
+NOW IMPLEMENT THE FINAL PRODUCT
+
+==================================================
+1. CORE PRODUCT SCOPE
+==================================================
+
+Build a municipal system for:
+- municipalities
+- streets
+- public places
+- street segments
+- intersections/nodes
+- multilingual names
+- map-based editing
+- validation and issue detection
+- workflow and approvals
+- import/export
+- audit trail
+- RBAC
+- project/site management if needed for future expansion
+
+Main entity families:
+1. Municipalities
+2. Streets
+3. Street segments
+4. Nodes/intersections
+5. Public places
+6. Naming rules
+7. Validation issues
+8. Workflow items
+9. Audit logs
+10. Users / roles / permissions
+11. Attachments / files
+12. Settings / reference data
+
+==================================================
+2. DATABASE DESIGN
+==================================================
+
+Use PostgreSQL + PostGIS.
+
+Required tables at minimum:
+- users
+- roles
+- permissions
+- role_permissions
+- municipalities
+- municipality_settings
+- streets
+- street_names
+- street_segments
+- nodes
+- public_places
+- public_place_names
+- naming_patterns
+- validation_rules
+- validation_issues
+- workflow_items
+- workflow_actions
+- audit_logs
+- attachments
+- reference_values
+
+Key design rules:
+- multilingual names should be normalized, not scattered randomly
+- statuses should come from DB reference tables where practical
+- geometries:
+  - street_segments.geometry = LINESTRING
+  - public_places.geometry = POINT or POLYGON as needed
+  - nodes.geometry = POINT
+- add spatial indexes
+- add created_at, updated_at, created_by, updated_by where needed
+- add soft delete if useful for business entities
+
+Suggested important fields:
+
+municipalities:
+- id
+- code
+- name
+- region
+- active
+
+streets:
+- id
+- municipality_id
+- street_code
+- primary_name_id
+- status
+- source
+- confidence_score
+- is_locked
+- notes
+
+street_names:
+- id
+- street_id
+- language_code
+- name
+- transliteration
+- is_primary
+
+street_segments:
+- id
+- municipality_id
+- street_id nullable
+- geometry
+- start_node_id
+- end_node_id
+- length_m
+- bearing_deg
+- segment_status
+- source
+- metadata jsonb
+
+nodes:
+- id
+- municipality_id
+- geometry
+- node_type
+- metadata jsonb
+
+public_places:
+- id
+- municipality_id
+- place_type
+- status
+- geometry
+- confidence_score
+
+naming_patterns:
+- id
+- municipality_id nullable
+- entity_type
+- pattern_expression
+- description
+- priority
+- active
+
+validation_issues:
+- id
+- municipality_id
+- entity_type
+- entity_id
+- issue_type
+- severity
+- message
+- details jsonb
+- status
+- assigned_to nullable
+
+workflow_items:
+- id
+- entity_type
+- entity_id
+- municipality_id
+- current_state
+- assigned_role_id nullable
+- assigned_user_id nullable
+
+audit_logs:
+- id
+- user_id
+- action_type
+- entity_type
+- entity_id
+- before_data jsonb
+- after_data jsonb
+- request_id
+- created_at
+
+==================================================
+3. RBAC
+==================================================
+
+Implement full RBAC.
+
+Roles to support:
+- System Admin
+- Municipality Admin
+- Project Manager
+- Committee Member
+- Technician
+- Field Supervisor
+- Inventory Keeper
+- Viewer
+
+Permissions examples:
+- municipality.read
+- municipality.write
+- street.read
+- street.write
+- street.approve
+- segment.edit
+- map.edit
+- validation.run
+- validation.resolve
+- workflow.advance
+- user.manage
+- settings.manage
+- export.run
+- audit.read
+
+Backend must enforce permissions, not just frontend.
+
+==================================================
+4. BACKEND ARCHITECTURE
+==================================================
+
+Use this structure or equivalent clean modular structure:
+
+backend/app/
+- core/
+- db/
+- models/
+- schemas/
+- api/
+- modules/
+  - auth/
+  - users/
+  - municipalities/
+  - streets/
+  - segments/
+  - public_places/
+  - naming/
+  - validation/
+  - workflow/
+  - map/
+  - audit/
+  - exports/
+  - imports/
+  - settings/
+- services/
+- repositories/
+- utils/
+
+Requirements:
+- Pydantic schemas for request/response
+- repository/data access layer
+- service layer for business logic
+- router layer per module
+- centralized error handling
+- structured logging
+- Alembic migrations
+- environment-based config
+- production-safe settings separation
+
+==================================================
+5. STREET GRAPH ENGINE
+==================================================
+
+This is critical.
+
+The system must not treat streets as only drawn lines.
+It must understand connectivity.
+
+Implement:
+- node extraction from segment endpoints
+- segment-to-node linking
+- adjacency traversal
+- continuity analysis
+- orphan segment detection
+- disconnected street detection
+- intersection analysis
+
+Functions/services needed:
+- build_graph_for_municipality()
+- refresh_segment_nodes()
+- compute_segment_length_and_bearing()
+- find_connected_components()
+- detect_broken_streets()
+- suggest_merge_candidates()
+- suggest_split_candidates()
+
+==================================================
+6. VALIDATION ENGINE
+==================================================
+
+Implement a real validation engine.
+
+Checks should include:
+- duplicate street names in same municipality
+- missing translations
+- disconnected street geometry
+- orphan segments
+- unnamed streets
+- duplicate public place names
+- geometry overlaps where not expected
+- invalid naming pattern
+- missing numbering sequence if numbering rules exist
+- low-confidence street grouping
+- segment assigned to wrong street candidate
+- export readiness failures
+
+Design:
+- validation rules driven from DB where feasible
+- a service to run validations on:
+  - municipality
+  - one street
+  - one public place
+  - all changed entities
+- results stored in validation_issues
+- issue statuses:
+  - open
+  - in_review
+  - resolved
+  - ignored
+
+Need toolbar/backend actions:
+- Run validation
+- Re-run validation
+- Resolve issue
+- Ignore issue with reason
+
+==================================================
+7. NAMING ENGINE
+==================================================
+
+Implement DB-driven naming/validation rules.
+
+Capabilities:
+- detect invalid naming patterns
+- detect missing sequence/gaps
+- detect duplicates
+- suggest normalized names
+- support multilingual name sets:
+  - Hebrew
+  - Arabic
+  - English
+
+Pattern handling must be DB-based, not hardcoded.
+
+Examples:
+- street naming formats
+- segment naming formats if used
+- public-place naming formats
+
+Add naming suggestion service:
+- normalize punctuation and spacing
+- flag suspicious transliterations
+- detect same name with different spelling variants
+
+Do not fully depend on AI.
+Rules must work without external AI.
+
+==================================================
+8. WORKFLOW ENGINE
+==================================================
+
+Implement workflow states for approval lifecycle.
+
+Suggested states:
+- draft
+- ai_suggested
+- under_review
+- approved
+- rejected
+- published
+- archived
+
+Requirements:
+- route entity into workflow
+- assign to role or user
+- record actions/comments
+- history view
+- approval/reject endpoints
+- comments and notes
+- frontend workflow drawer/panel
+
+==================================================
+9. IMPORT / EXPORT
+==================================================
+
+Implement robust import/export.
+
+Import:
+- CSV
+- structured tabular uploads
+- later-ready architecture for GIS/DWG integration
+- validate before commit
+- preview import result
+- conflict handling
+
+Export:
+- CSV
+- municipality-ready official export
+- export validation first
+- downloadable issue report
+- export only approved entities option
+
+Need:
+- import jobs table if helpful
+- import preview UI
+- export presets saved in DB if useful
+
+==================================================
+10. MAP MODULE
+==================================================
+
+Frontend map is a core workspace, not decorative.
+
+Required map features:
+- display street segments
+- display grouped streets
+- display public places
+- highlight selected row on map
+- highlight issues on map
+- edit segment assignment
+- split segment action
+- merge selected segments action
+- create street from selected segments
+- reassign segment to another street
+- draw/select tools
+- snapping if practical
+- fit-to-selection
+- filter by status/issues/municipality
+
+Map UX should follow old Street Base spirit:
+- top action toolbar
+- left main data panel
+- main center map
+- optional right or lower issues/details panel
+
+==================================================
+11. FRONTEND MODULES
+==================================================
+
+Implement production pages/modules:
+
+1. Login
+2. Dashboard
+3. Municipalities management
+4. Streets workspace
+5. Street details
+6. Public places workspace
+7. Validation issues center
+8. Workflow queue
+9. Users / roles / permissions admin
+10. Settings / naming rules
+11. Import/export center
+12. Audit log viewer
+
+UI requirements:
+- clean admin-grade design
+- no toy/demo styling
+- keyboard-friendly tables where possible
+- responsive enough for standard desktop work
+- map-centered pages optimized for large desktop screens
+- AG Grid for dense tables
+- detail side panel / drawer for selected entity
+
+==================================================
+12. STREETS WORKSPACE PAGE
+==================================================
+
+This page is the flagship.
+
+Layout:
+- top toolbar
+- left panel with streets table and filters
+- center map
+- bottom/right issues/details panel
+
+Toolbar actions:
+- refresh
+- analyze map
+- validate selected
+- auto-group
+- merge selected
+- split selected
+- create street
+- AI suggest name
+- export
+- show issues only
+
+Table columns:
+- code
+- primary name
+- municipality
+- status
+- segments count
+- total length
+- confidence score
+- issues count
+- updated_at
+
+Selecting a street:
+- highlights its segments on map
+- shows names/translations/details/issues/workflow history
+
+==================================================
+13. PUBLIC PLACES MODULE
+==================================================
+
+Support:
+- parks
+- squares
+- landmarks
+- other municipal place types
+
+Features:
+- create/edit geometry
+- multilingual names
+- validation
+- workflow
+- export
+
+==================================================
+14. AUDIT + OBSERVABILITY
+==================================================
+
+Every important action should log:
+- who
+- what
+- when
+- before
+- after
+
+Need:
+- audit logging service
+- request correlation ID
+- basic structured logs
+- admin audit page
+
+==================================================
+15. SECURITY
+==================================================
+
+Implement application security basics:
+- secure password hashing
+- JWT with expiry
+- refresh strategy if you add refresh tokens
+- permission enforcement
+- request validation
+- rate-limit strategy placeholder or implementation
+- safe CORS config
+- input sanitization where needed
+- file upload validation
+- server-side export permission checks
+
+==================================================
+16. DEPLOYMENT, NO DOCKER
+==================================================
+
+Provide:
+- backend Python venv setup instructions
+- PostgreSQL/PostGIS setup SQL
+- Alembic migration commands
+- frontend build commands
+- Nginx config example
+- systemd service examples:
+  - streetbase-backend.service
+  - streetbase-frontend if needed, though frontend should be static via Nginx
+- production env examples
+
+Need README files:
+- root README
+- backend README
+- frontend README
+- deployment README
+- migration README
+
+==================================================
+17. CODE QUALITY
+==================================================
+
+Must include:
+- clear folder structure
+- comments where business logic is not obvious
+- types
+- docstrings for important services
+- no dead scaffolding left behind
+- remove placeholder demo text once real module exists
+- no fake features presented as complete if stubbed
+
+==================================================
+18. DELIVERABLES REQUIRED
+==================================================
+
+Produce full code and files for:
+- backend
+- frontend
+- alembic migrations
+- seed data
+- SQL helpers if needed
+- docs
+- configs
+- sample env files
+- systemd examples
+- nginx examples
+
+Also include:
+- sample seed municipality
+- sample streets
+- sample public places
+- sample validation issues
+- admin user seed
+
+==================================================
+19. PRIORITY ORDER
+==================================================
+
+Implement in this order:
+1. solid DB schema + migrations
+2. auth + RBAC
+3. municipalities + streets + segments + nodes CRUD
+4. graph engine basics
+5. streets workspace UI
+6. validation engine
+7. public places module
+8. workflow engine
+9. import/export center
+10. audit + admin pages
+11. naming rules/settings
+12. polish and docs
+
+==================================================
+20. FINAL EXPECTATION
+==================================================
+
+This must feel like a real municipal GIS street-management platform, not a demo CRUD app.
+Preserve the map-heavy practical workflow of the old Street Base screen, but upgrade it into a modern production system with:
+- structure
+- validation
+- intelligence
+- workflow
+- export readiness
+- strong backend design
+
+Where advanced AI is not implemented yet, keep clean extension points and label them clearly.
+Do not fake completion of AI features.
+Implement rules-based functionality first, properly.
+
+OUTPUT NOW
+- generate or update the full codebase
+- fill missing production pieces
+- replace stubs with real implementations where possible
+- keep remaining TODOs clearly marked and isolated
+- ensure the project can run natively without Docker
