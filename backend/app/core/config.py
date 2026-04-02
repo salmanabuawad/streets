@@ -6,6 +6,7 @@ class Settings(BaseSettings):
     secret_key: str = "change-me-in-production"
     access_token_expire_minutes: int = 60 * 8
     algorithm: str = "HS256"
+    upload_dir: str = "/home/streets/app/uploads"
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

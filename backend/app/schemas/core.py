@@ -34,6 +34,11 @@ class PublicPlaceOut(BaseModel):
     status: str
     created_at: datetime
 
+class ImportResult(BaseModel):
+    imported: int
+    skipped: int
+    errors: list[str]
+
 class DashboardStats(BaseModel):
     municipality_count: int
     street_count: int

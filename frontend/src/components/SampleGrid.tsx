@@ -78,9 +78,10 @@ export function SampleGrid() {
             columnDefs={cols}
             defaultColDef={{ resizable: true, suppressMovable: false }}
             animateRows={false}
-            rowSelection="multiple"
+            rowSelection={{ mode: 'multiRow' }}
             pagination
             paginationPageSize={25}
+            paginationPageSizeSelector={[25, 50, 100]}
           />
         </div>
       </div>
