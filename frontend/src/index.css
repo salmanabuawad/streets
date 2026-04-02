@@ -388,19 +388,17 @@ body {
   box-shadow: 0 1px 2px rgba(0,0,0,0.05);
   border: 1px solid rgba(0,0,0,0.04);
 }
-.action-bar button {
+.action-bar button:not(.btn-primary):not(.btn-danger):not(.btn-export) {
   background: #ffffff !important;
   border: 1px solid #CED4DA !important;
   border-radius: 0.5rem !important;
+  color: #333333 !important;
 }
-.action-bar button:hover:not(:disabled) {
+.action-bar button:not(.btn-primary):not(.btn-danger):not(.btn-export):hover:not(:disabled) {
   background: #f5f7f9 !important;
   border-color: #b8c2cc !important;
 }
 .action-bar button:disabled {
-  background: #eef1f4 !important;
-  color: #6C757D !important;
-  border-color: #dde2e6 !important;
   opacity: 0.7 !important;
 }
 
